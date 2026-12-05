@@ -711,6 +711,8 @@ function openProfile(pid, tabLvl){
       </div>
       <div id="advOut">${p.aiAdvice ? aiAdviceHTML(p.aiAdvice) : ""}</div>
       ${tabsHTML}
+      <div class="subhead">特別紀錄（各階級・分隊的第一次）</div>
+      ${profMilestonesHTML(pid, tab)}
       <div class="subhead">${tabLabel}打擊</div>${batCards}
       <div class="subhead">${tabLabel}投球</div>${pitCards}
       <div class="subhead">左右拆分</div>
@@ -727,8 +729,6 @@ function openProfile(pid, tabLvl){
         </tbody></table></div>`;
         return h || `<div class="hint">尚無拆分數據；登錄時選「面對投手／面對打線」即可累積。</div>`;
       })()}
-      <div class="subhead">特別紀錄（各階級・分隊的第一次）</div>
-      ${profMilestonesHTML(pid, tab)}
       <div class="subhead">近況與逐場紀錄</div>
       ${trend}
       ${logRows?`<div class="tblwrap"><table style="min-width:560px"><thead><tr><th>日期</th><th class="l">對戰</th><th>比分</th><th class="l">打擊</th><th class="l">投球</th><th>獎項</th></tr></thead><tbody>${logRows}</tbody></table></div>`:`<div class="hint">尚無出賽紀錄。</div>`}
