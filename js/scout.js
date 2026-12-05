@@ -849,6 +849,52 @@ async function downloadHighlightPDF(gid){
   }
   if(btn){ btn.disabled = false; btn.textContent = "📄 下載賽後總結 PDF"; }
 }
+/* 球員個人頁 PDF：直接複製目前開著的個人頁（含目前所選的階級分頁），
+   去掉所有操作按鈕（.pdf-hide / .edit-only / 關閉鈕），AI 分析日期依勾選決定，
+   再套 .rp-page（表頭 th 改 static，避開 html2canvas sticky 移位）走同一套分頁流程。
+   「含 AI 分析日期」記在 localStorage 當個人偏好。*/
+const PROF_PDF_DATE_KEY = "profPdfAiDate";
+function profPdfDatePref(){ try{ return localStorage.getItem(PROF_PDF_DATE_KEY) !== "0"; }catch(e){ return true; } }
+function setProfPdfDatePref(on){ try{ localStorage.setItem(PROF_PDF_DATE_KEY, on?"1":"0"); }catch(e){} }
+function profPdfRowHTML(pid){
+  return `<div class="frow pdf-hide" style="margin:8px 0;gap:10px;align-items:center">
+      <button class="btn sm ghost" id="profPdfBtn" onclick="downloadProfilePDF('${pid}')">📄 下載個人頁 PDF</button>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+        <input type="checkbox" id="profPdfDate" ${profPdfDatePref()?"checked":""} onchange="setProfPdfDatePref(this.checked)"> PDF 含 AI 分析日期
+      </label>
+    </div>`;
+}
+async function downloadProfilePDF(pid){
+  const p = getP(pid); const src = document.getElementById("modalBox");
+  if(!p || !src) return;
+  const cb = document.getElementById("profPdfDate");
+  const incDate = cb ? cb.checked : profPdfDatePref();
+  const btn = document.getElementById("profPdfBtn");
+  if(btn){ btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>產生中…`; }
+  try{
+    const ok = await loadPdfLibs();
+    if(!ok) throw new Error("PDF 函式庫載入失敗，請檢查網路後重試");
+    const clone = src.cloneNode(true);
+    clone.querySelectorAll(".pdf-hide, .edit-only, .modal-close").forEach(e=>e.remove());
+    if(!incDate) clone.querySelectorAll(".ai-date").forEach(e=>e.remove());
+    clone.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));   // 避免與畫面上的元素 id 重複
+    const stage = document.getElementById("pdfStage");
+    stage.innerHTML = `<div class="rp-page" style="padding:0">${clone.innerHTML}
+      <div class="rp-foot" style="margin:0 16px;padding-bottom:16px"><span>${esc(state.teamName)} · 攻守數據中心</span><span>產出日期：${todayStr()}</span></div></div>`;
+    await new Promise(r=>setTimeout(r, 120));   // 等待圖片渲染
+    const canvas = await html2canvas(stage, {scale:2, backgroundColor:"#ffffff", logging:false});
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({unit:"mm", format:"a4", orientation:"portrait"});
+    addCanvasPages(pdf, canvas, stage);
+    pdf.save(`${state.teamName}_${p.name}_個人紀錄_${todayStr()}.pdf`);
+    stage.innerHTML = "";
+    toast("PDF 已下載");
+  }catch(e){
+    console.error(e);
+    toast("PDF 產生失敗："+(e.message||"請稍後再試"));
+  }
+  if(btn){ btn.disabled = false; btn.textContent = "📄 下載個人頁 PDF"; }
+}
 async function aiPickMVP(){
   const scope = document.getElementById("aiScope").value;
   let period, games;
@@ -935,7 +981,7 @@ async function aiPlayerAdvice(pid){
   btn.disabled = false; btn.textContent = "🤖 AI 個人分析與建議";
 }
 function aiAdviceHTML(adv){
-  return `<div class="ai-out">${esc(adv.text)}</div><div class="hint" style="margin-top:4px">AI 分析日期：${new Date(adv.created).toLocaleDateString("zh-TW")}</div>`;
+  return `<div class="ai-out">${esc(adv.text)}</div><div class="hint ai-date" style="margin-top:4px">AI 分析日期：${new Date(adv.created).toLocaleDateString("zh-TW")}</div>`;
 }
 
 /* ───────── AI 判斷自責分 ───────── */

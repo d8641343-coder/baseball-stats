@@ -631,7 +631,7 @@ function openProfile(pid, tabLvl){
   profTab = tab;
   const allG = tab==="all" ? fullG : fullG.filter(g => (g.level||"U12")===tab);
   const tabLabel = tab==="all" ? "生涯" : tab;
-  const tabsHTML = playedLvls.length>1 ? `<div class="frow" style="margin:8px 0">${["all",...playedLvls].map(t=>`<button class="btn sm ${t===tab?"gold":"ghost"}" onclick="openProfile('${pid}','${t}')">${t==="all"?"生涯合計":t}</button>`).join("")}</div>` : "";
+  const tabsHTML = playedLvls.length>1 ? `<div class="frow pdf-hide" style="margin:8px 0">${["all",...playedLvls].map(t=>`<button class="btn sm ${t===tab?"gold":"ghost"}" onclick="openProfile('${pid}','${t}')">${t==="all"?"生涯合計":t}</button>`).join("")}</div>` : "";
   const hist = p.levelHistory && p.levelHistory.length>1 ? `<div class="hint">階級歷程：${p.levelHistory.map(h=>esc(h.level)+(h.from?`（${esc(h.from)}）`:"")).join(" → ")}</div>` : "";
   const myG = allG.filter(g => (g.batting||[]).some(l=>l.pid===pid) || (g.pitching||[]).some(l=>l.pid===pid));
   const bat = battingAgg(allG)[pid], pit = pitchingAgg(allG)[pid];
@@ -702,7 +702,7 @@ function openProfile(pid, tabLvl){
     </div>
     <div class="modal-body">
       <div class="honor-pills">${honorPills}</div>
-      <div class="frow" style="margin:8px 0">
+      <div class="frow pdf-hide" style="margin:8px 0">
         <label class="btn sm ghost edit-only" style="display:inline-flex;align-items:center">📷 上傳大頭照<input type="file" accept="image/*,.heic,.heif" style="display:none" onchange="uploadAvatarFor(this,'${pid}')"></label>
         <button class="btn sm ghost edit-only" onclick="editPhoto('${pid}')">用網址設定</button>
         <button class="btn sm ghost edit-only" onclick="editPlayer('${pid}')">編輯基本資料</button>
@@ -710,6 +710,7 @@ function openProfile(pid, tabLvl){
         <button class="btn sm gold edit-only" id="advBtn" onclick="aiPlayerAdvice('${pid}')">🤖 AI 個人分析與建議</button>
       </div>
       <div id="advOut">${p.aiAdvice ? aiAdviceHTML(p.aiAdvice) : ""}</div>
+      ${profPdfRowHTML(pid)}
       ${tabsHTML}
       <div class="subhead">特別紀錄（各階級・分隊的第一次）</div>
       ${profMilestonesHTML(pid, tab)}
