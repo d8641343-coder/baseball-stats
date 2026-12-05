@@ -727,11 +727,23 @@ function openProfile(pid, tabLvl){
         </tbody></table></div>`;
         return h || `<div class="hint">尚無拆分數據；登錄時選「面對投手／面對打線」即可累積。</div>`;
       })()}
+      <div class="subhead">特別紀錄（各階級・分隊的第一次）</div>
+      ${profMilestonesHTML(pid, tab)}
       <div class="subhead">近況與逐場紀錄</div>
       ${trend}
       ${logRows?`<div class="tblwrap"><table style="min-width:560px"><thead><tr><th>日期</th><th class="l">對戰</th><th>比分</th><th class="l">打擊</th><th class="l">投球</th><th>獎項</th></tr></thead><tbody>${logRows}</tbody></table></div>`:`<div class="hint">尚無出賽紀錄。</div>`}
     </div>`;
   document.getElementById("modalBg").classList.add("show");
+}
+// 個人頁特別紀錄：列＝階級・分隊，欄＝首安/首轟/初登板/首K，格內為日期＋對手
+function profMilestonesHTML(pid, tab){
+  const mine = milestoneMap()[pid] || {};
+  const keys = Object.keys(mine).filter(k => tab==="all" || k.split("|")[0]===tab).sort(msGroupOrder);
+  if(!keys.length) return `<div class="hint">尚無特別紀錄。</div>`;
+  const cell = g => g ? `<span class="num">${g.date}</span><br><span class="hint">vs ${esc(g.opp)}</span>` : `<span class="hint">—</span>`;
+  return `<div class="tblwrap"><table style="min-width:480px"><thead><tr><th class="l">階級・分隊</th>${MS_KINDS.map(x=>`<th>${x.icon} ${x.label}</th>`).join("")}</tr></thead><tbody>
+    ${keys.map(k=>`<tr><td class="l">${msGroupLabel(k)}</td>${MS_KINDS.map(x=>`<td>${cell(mine[k][x.k])}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div>`;
 }
 function closeProfile(){ document.getElementById("modalBg").classList.remove("show"); currentPid = null; profTab = "all"; }
 function renderScouts(){
@@ -759,6 +771,32 @@ function visibleScouts(){
   // 情蒐報告全分隊共享：某分隊（如紅）交手過的對手，其他分隊（如藍）也要看得到
   return all;
 }
+// 榮譽殿堂特別紀錄時間軸：「第一次」以全部比賽判定（不受賽事篩選影響），
+// 再只列出發生在目前篩選（階級／賽事／分隊）比賽中的紀錄，新到舊，同人同場合併一列
+function renderMilestones(){
+  const el = document.getElementById("milestoneList"); if(!el) return;
+  const inScope = new Set(lvlGames().map(g=>g.id));
+  const rows = new Map();   // gid|pid -> {g, pid, kinds[]}
+  Object.entries(milestoneMap()).forEach(([pid, grps])=>{
+    Object.values(grps).forEach(s=>{
+      MS_KINDS.forEach(x=>{
+        const g = s[x.k]; if(!g || !inScope.has(g.id)) return;
+        const key = g.id+"|"+pid;
+        if(!rows.has(key)) rows.set(key, {g, pid, kinds:[]});
+        rows.get(key).kinds.push(x);
+      });
+    });
+  });
+  const order = new Map(sortedGames().map((g,i)=>[g.id,i]));
+  const list = [...rows.values()].sort((a,b)=> order.get(b.g.id)-order.get(a.g.id));
+  el.innerHTML = list.length ? `<div class="tblwrap"><table>
+    <thead><tr><th>日期</th><th class="l">對手</th><th class="l">球員</th><th class="l">紀錄</th></tr></thead>
+    <tbody>${list.map(r=>`<tr><td class="num">${r.g.date}</td>
+      <td class="l">${lvlBadge(r.g.level)}${squadBadge(r.g.squad)} vs ${esc(r.g.opp)}</td>
+      <td class="l">${nameLink(r.pid)}</td>
+      <td class="l">${r.kinds.map(x=>`<span class="hpill">${x.icon} ${x.label}</span>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="empty">目前篩選範圍內尚無特別紀錄。</div>`;
+}
 function renderHonors(){
   if(document.getElementById("aiScope")?.value==="tour") fillAiTour();
   // 單場 MVP 列表
@@ -771,8 +809,9 @@ function renderHonors(){
       <td class="l">${g.mvp?nameLink(g.mvp):"-"}</td><td class="l">${g.svp?nameLink(g.svp):"-"}</td>
       <td class="l">${aiCell(g.aiMvp||g.aiSvp)}</td></tr>`).join("")}</tbody></table></div>`
     : `<div class="empty">尚未選出任何單場 MVP，可在比賽卡片中選取。</div>`;
+  renderMilestones();
   // AI 榮譽榜
-  const hs = state.honors.filter(h=> lvl==="all" || h.level==="all" || h.level===lvl).slice().reverse();
+  const hs =state.honors.filter(h=> lvl==="all" || h.level==="all" || h.level===lvl).slice().reverse();
   document.getElementById("honorList").innerHTML = hs.length ? hs.map(h=>`
     <div class="honor">
       <span class="tag">${honorScopeLabel(h.type)} MVP · ${esc(h.period)}${h.level&&h.level!=="all"?` · ${esc(h.level)}`:""}</span>

@@ -1,5 +1,5 @@
 /* ───────── 版本(每次發布前更新此處) ───────── */
-const APP_VERSION = "v1.22.2 · 2026-11-14";
+const APP_VERSION = "v1.23.0 · 2026-12-05";
 
 /* ───────── 階級與 ERA 局制基準(單一來源，新增/調整階級改這裡) ───────── */
 const LEVELS = ["U12","U15","U18","OB","其他"];
@@ -70,6 +70,32 @@ function mvpCounts(pid){
   state.games.forEach(g => { if(g.mvp===pid) mvp++; if(g.svp===pid) svp++; });
   const ai = state.honors.filter(h => (h.pitcher&&h.pitcher.pid===pid)||(h.fielder&&h.fielder.pid===pid));
   return {mvp, svp, ai};
+}
+/* ───────── 特別紀錄（里程碑）─────────
+   首安／首轟／初登板／首K，以「比賽階級＋分隊」分組各自算第一次（升階、換分隊重新計）。
+   一律從全部比賽依時間序即時計算、不儲存；同日多場依 sortedGames() 的順序（時間→建立先後）。 */
+const MS_KINDS = [
+  {k:"H",  label:"首安",   icon:"🏏"},
+  {k:"HR", label:"首轟",   icon:"💥"},
+  {k:"P",  label:"初登板", icon:"⚾"},
+  {k:"K",  label:"首K",    icon:"🔥"}
+];
+function msGroupKey(g){ return (g.level||"U12")+"|"+(g.squad||""); }
+function msGroupLabel(key){ const [l,s] = key.split("|"); return l + (s ? `・${s}隊` : "・未分隊"); }
+// 回傳 { pid: { "U12|藍": { H:game, HR:game, P:game, K:game } } }
+function milestoneMap(){
+  const m = {};
+  sortedGames().forEach(g=>{
+    const grp = msGroupKey(g);
+    const mark = (pid, k)=>{ if(!pid) return; const r = m[pid] || (m[pid] = {}), s = r[grp] || (r[grp] = {}); if(!s[k]) s[k] = g; };
+    (g.batting||[]).forEach(l=>{ if((+l.H||0)>0) mark(l.pid,"H"); if((+l.HR||0)>0) mark(l.pid,"HR"); });
+    (g.pitching||[]).forEach(l=>{ mark(l.pid,"P"); if((+l.SO||0)>0) mark(l.pid,"K"); });
+  });
+  return m;
+}
+function msGroupOrder(a, b){
+  const [la,sa] = a.split("|"), [lb,sb] = b.split("|"), sq = ["藍","白","紅",""];
+  return (LEVELS.indexOf(la)-LEVELS.indexOf(lb)) || (sq.indexOf(sa)-sq.indexOf(sb));
 }
 
 /* ───────── 頁首記分板 ───────── */
