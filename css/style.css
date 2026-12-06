@@ -59,6 +59,16 @@ h2::before{content:"";width:10px;height:10px;background:var(--gold);border:2px s
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
 .card .v{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--navy)}
 .card .k{font-size:12px;color:var(--muted);margin-top:2px}
+/* 個人頁近況（近5場／近3場）精簡卡片：固定 6 欄（標籤＋5 張卡），手機改 3 欄 */
+.recent-blk{margin:8px 0 12px}
+.recent-h{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:2px}
+.recent-h .hint{font-weight:400;margin-left:4px}
+.cards.mini{grid-template-columns:44px repeat(5,1fr);gap:6px;margin:6px 0;align-items:stretch}
+.cards.mini .card{padding:7px 4px}
+.cards.mini .card .v{font-size:16px}
+.cards.mini .card .k{font-size:11px}
+.mini-lbl{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+@media (max-width:640px){.cards.mini{grid-template-columns:repeat(3,1fr)}.mini-lbl{grid-column:1/-1;justify-content:flex-start}}
 .tblwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin:10px 0}
 table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
 th{background:var(--navy);color:#fff;padding:8px 10px;text-align:center;white-space:nowrap;position:sticky;top:0}

@@ -635,8 +635,6 @@ function openProfile(pid, tabLvl){
   const hist = p.levelHistory && p.levelHistory.length>1 ? `<div class="hint">階級歷程：${p.levelHistory.map(h=>esc(h.level)+(h.from?`（${esc(h.from)}）`:"")).join(" → ")}</div>` : "";
   const myG = allG.filter(g => (g.batting||[]).some(l=>l.pid===pid) || (g.pitching||[]).some(l=>l.pid===pid));
   const bat = battingAgg(allG)[pid], pit = pitchingAgg(allG)[pid];
-  const last5 = myG.slice(-5);
-  const b5 = battingAgg(last5)[pid], p5 = pitchingAgg(last5)[pid];
   const c = mvpCounts(pid);
   const honorPills = [
     c.mvp ? `<span class="hpill">⭐ 單場 MVP × ${c.mvp}</span>` : "",
@@ -673,11 +671,17 @@ function openProfile(pid, tabLvl){
       <div class="card"><div class="v">${f2(pit.PPI)}</div><div class="k">每局用球</div></div>
     </div>` : `<div class="hint">尚無投球數據。</div>`;
 
-  const trend = last5.length ? `
-    <div class="hint" style="margin-bottom:4px">個人出賽的最近 ${last5.length} 場：
-      ${b5?`打擊 ${b5.H}-${b5.AB}（AVG ${f3(b5.AVG)}／OPS ${f3(b5.OPS)}）`:""}
-      ${p5?`；投球 ${ipStr(p5.outs)} 局 ERA ${p5.ERA===Infinity?"INF":f2(p5.ERA)}、${p5.SO} K`:""}
-    </div>` : "";
+  // 近況：以個人出賽為準，同時列近 5 場與近 3 場的精簡卡片（出賽 ≤3 場時只列一段，避免重複）
+  const recentBlock = n => {
+    const gs = myG.slice(-n); if(!gs.length) return "";
+    const b = battingAgg(gs)[pid], pt = pitchingAgg(gs)[pid];
+    const card = (v, k) => `<div class="card"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+    let h = `<div class="recent-blk"><div class="recent-h">近 ${gs.length} 場<span class="hint">（${gs[0].date}～${gs[gs.length-1].date}）</span></div>`;
+    if(b && b.PA) h += `<div class="cards mini"><div class="mini-lbl">打擊</div>${card(`${b.H}-${b.AB}`,"安打-打數")}${card(f3(b.AVG),"打擊率")}${card(f3(b.OPS),"OPS")}${card(b.RBI,"打點")}${card(b.SB,"盜壘")}</div>`;
+    if(pt && pt.outs) h += `<div class="cards mini"><div class="mini-lbl">投球</div>${card(ipStr(pt.outs),"局數")}${card(pt.ERA===Infinity?"INF":f2(pt.ERA),"防禦率")}${card(pt.SO,"三振")}${card(pt.BB,"四死")}${card(fpct(pt.SPCT),"好球率")}</div>`;
+    return h + `</div>`;
+  };
+  const trend = myG.length > 3 ? recentBlock(5) + recentBlock(3) : recentBlock(3);
 
   const logRows = myG.slice().reverse().map(g=>{
     const bl = (g.batting||[]).filter(l=>l.pid===pid);
