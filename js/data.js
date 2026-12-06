@@ -1,5 +1,5 @@
 /* ───────── 版本(每次發布前更新此處) ───────── */
-const APP_VERSION = "v1.26.1 · 2026-12-06";
+const APP_VERSION = "v1.27.0 · 2026-12-06";
 
 /* ───────── 階級與 ERA 局制基準(單一來源，新增/調整階級改這裡) ───────── */
 const LEVELS = ["U12","U15","U18","OB","其他"];
@@ -108,7 +108,8 @@ function loadHeicLib(){
     document.head.appendChild(s);
   });
 }
-async function fileToDataURL(file, maxSize, quality){
+// box（選填）：{h, maxW} 依高度縮到 h（不放大），寬度超過 maxW 時置中裁切；形象照用。未給 box 時依最長邊縮到 maxSize。
+async function fileToDataURL(file, maxSize, quality, box){
   let blob = file;
   const isHeic = /\.(heic|heif)$/i.test(file.name) || /heic|heif/i.test(file.type||"");
   if(isHeic){
@@ -124,11 +125,12 @@ async function fileToDataURL(file, maxSize, quality){
       i.onload = ()=>res(i); i.onerror = ()=>rej(new Error("decode"));
       i.src = objUrl;
     });
-    const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+    const scale = box ? Math.min(1, box.h / img.height) : Math.min(1, maxSize / Math.max(img.width, img.height));
     const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(img.width*scale));
+    const fullW = Math.max(1, Math.round(img.width*scale));
+    c.width = box ? Math.min(fullW, box.maxW) : fullW;
     c.height = Math.max(1, Math.round(img.height*scale));
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    c.getContext("2d").drawImage(img, -Math.round((fullW - c.width)/2), 0, fullW, c.height);
     return c.toDataURL("image/jpeg", quality);
   }finally{ URL.revokeObjectURL(objUrl); }
 }
@@ -154,6 +156,23 @@ async function uploadAvatarFor(input, pid){
     p.photo = await fileToDataURL(f, 256, 0.82);
     save(); renderAll(); openProfile(pid); toast("大頭照已更新");
   }catch(e){ toast(photoErrMsg(e)); }
+}
+/* 形象照（p.hero）：個人頁頁首右側的全身照，PDF 也會帶出。高度 480px、寬度最多 800px（置中裁切），約 40～70KB。
+   存在球員文件內（與大頭照相同），不另開集合，免改 Firestore 規則。 */
+async function uploadHeroFor(input, pid){
+  const p = getP(pid); if(!p) return;
+  if(!guardEdit(p.level)) return;
+  const f = input.files[0]; input.value=""; if(!f) return;
+  try{
+    p.hero = await fileToDataURL(f, 0, 0.78, {h:480, maxW:800});
+    save(); renderAll(); openProfile(pid); toast("形象照已更新");
+  }catch(e){ toast(photoErrMsg(e)); }
+}
+async function removeHero(pid){
+  const p = getP(pid); if(!p || !p.hero) return;
+  if(!guardEdit(p.level)) return;
+  if(!await confirmBox("確定移除形象照？")) return;
+  delete p.hero; save(); renderAll(); openProfile(pid); toast("形象照已移除");
 }
 async function uploadMediaFile(input, gid){
   const g = state.games.find(x=>x.id===gid); if(!g) return;

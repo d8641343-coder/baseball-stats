@@ -695,7 +695,8 @@ function openProfile(pid, tabLvl){
   }).join("");
 
   document.getElementById("modalBox").innerHTML = `
-    <div class="modal-head">
+    <div class="modal-head${p.hero?" has-hero":""}">
+      ${p.hero?`<div class="hero-wrap"><img src="${esc(p.hero)}" alt=""><div class="hero-fade"></div></div>`:""}
       ${avatarHTML(p, true)}
       <div>
         <h3>${esc(p.name)} <span style="font-family:var(--mono);color:var(--gold)">#${esc(p.num)||"-"}</span></h3>
@@ -708,6 +709,8 @@ function openProfile(pid, tabLvl){
       <div class="honor-pills">${honorPills}</div>
       <div class="frow pdf-hide" style="margin:8px 0">
         <label class="btn sm ghost edit-only" style="display:inline-flex;align-items:center">📷 上傳大頭照<input type="file" accept="image/*,.heic,.heif" style="display:none" onchange="uploadAvatarFor(this,'${pid}')"></label>
+        <label class="btn sm ghost edit-only" style="display:inline-flex;align-items:center">🖼 上傳形象照<input type="file" accept="image/*,.heic,.heif" style="display:none" onchange="uploadHeroFor(this,'${pid}')"></label>
+        ${p.hero?`<button class="btn sm ghost edit-only" onclick="removeHero('${pid}')">移除形象照</button>`:""}
         <button class="btn sm ghost edit-only" onclick="editPhoto('${pid}')">用網址設定</button>
         <button class="btn sm ghost edit-only" onclick="editPlayer('${pid}')">編輯基本資料</button>
         <button class="btn sm ghost edit-only" onclick="promotePlayer('${pid}')">⬆ 升級／轉階級</button>
