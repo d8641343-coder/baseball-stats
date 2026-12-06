@@ -720,20 +720,6 @@ function openProfile(pid, tabLvl){
       ${profMilestonesHTML(pid, tab)}
       <div class="subhead">${tabLabel}打擊</div>${batCards}
       <div class="subhead">${tabLabel}投球</div>${pitCards}
-      <div class="subhead">左右拆分</div>
-      ${(()=>{
-        const bs = batSplitAgg(allG, pid), ps = pitSplitAgg(allG, pid);
-        let h = "";
-        if(bs.R.AB || bs.L.AB) h += `<div class="tblwrap"><table style="min-width:420px"><thead><tr><th>打擊</th><th>安-打數</th><th>AVG</th><th>OBP</th><th>SLG</th><th>OPS</th></tr></thead><tbody>
-          <tr><td>對右投</td><td class="num">${bs.R.AB?`${bs.R.H}-${bs.R.AB}`:"-"}</td><td class="num">${f3(bs.R.AVG)}</td><td class="num">${f3(bs.R.OBP)}</td><td class="num">${f3(bs.R.SLG)}</td><td class="num">${f3(bs.R.OPS)}</td></tr>
-          <tr><td>對左投</td><td class="num">${bs.L.AB?`${bs.L.H}-${bs.L.AB}`:"-"}</td><td class="num">${f3(bs.L.AVG)}</td><td class="num">${f3(bs.L.OBP)}</td><td class="num">${f3(bs.L.SLG)}</td><td class="num">${f3(bs.L.OPS)}</td></tr>
-        </tbody></table></div>`;
-        if(ps.R.outs || ps.L.outs) h += `<div class="tblwrap"><table style="min-width:420px"><thead><tr><th>投球</th><th>局數</th><th>被安打</th><th>四死</th><th>三振</th><th>ERA</th><th>WHIP</th></tr></thead><tbody>
-          <tr><td>對右打為主打線</td><td class="num">${ipStr(ps.R.outs)}</td><td class="num">${ps.R.H}</td><td class="num">${ps.R.BB}</td><td class="num">${ps.R.SO}</td><td class="num">${ps.R.ERA===Infinity?"INF":f2(ps.R.ERA)}</td><td class="num">${f2(ps.R.WHIP)}</td></tr>
-          <tr><td>對左打為主打線</td><td class="num">${ipStr(ps.L.outs)}</td><td class="num">${ps.L.H}</td><td class="num">${ps.L.BB}</td><td class="num">${ps.L.SO}</td><td class="num">${ps.L.ERA===Infinity?"INF":f2(ps.L.ERA)}</td><td class="num">${f2(ps.L.WHIP)}</td></tr>
-        </tbody></table></div>`;
-        return h || `<div class="hint">尚無拆分數據；登錄時選「面對投手／面對打線」即可累積。</div>`;
-      })()}
       <div class="subhead">近況與逐場紀錄</div>
       ${trend}
       ${logRows?`<div class="tblwrap"><table style="min-width:560px"><thead><tr><th>日期</th><th class="l">對戰</th><th>比分</th><th class="l">打擊</th><th class="l">投球</th><th>獎項</th></tr></thead><tbody>${logRows}</tbody></table></div>`:`<div class="hint">尚無出賽紀錄。</div>`}
