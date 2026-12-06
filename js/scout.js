@@ -850,18 +850,25 @@ async function downloadHighlightPDF(gid){
   if(btn){ btn.disabled = false; btn.textContent = "📄 下載賽後總結 PDF"; }
 }
 /* 球員個人頁 PDF：直接複製目前開著的個人頁（含目前所選的階級分頁），
-   去掉所有操作按鈕（.pdf-hide / .edit-only / 關閉鈕）與 AI 個人分析（內容＋日期，#advOut），
+   去掉所有操作按鈕（.pdf-hide / .edit-only / 關閉鈕），
    再套 .rp-page（表頭 th 改 static，避開 html2canvas sticky 移位）走同一套分頁流程。
-   AI 分析暫不放進 PDF：內容還不夠穩定（2026-12 決定），日後要放回只需拿掉移除 #advOut 那行。*/
+   AI 個人分析（內容＋日期，#advOut）由「PDF 含 AI 分析」開關決定，預設關閉；開關狀態記在 localStorage 當個人偏好。*/
+const PROF_PDF_AI_KEY = "profPdfIncAi";
+function profPdfAiPref(){ try{ return localStorage.getItem(PROF_PDF_AI_KEY) === "1"; }catch(e){ return false; } }
+function setProfPdfAiPref(on){ try{ localStorage.setItem(PROF_PDF_AI_KEY, on?"1":"0"); }catch(e){} }
 function profPdfRowHTML(pid){
   return `<div class="frow pdf-hide" style="margin:8px 0;gap:10px;align-items:center">
       <button class="btn sm ghost" id="profPdfBtn" onclick="downloadProfilePDF('${pid}')">📄 下載個人頁 PDF</button>
-      <span class="hint">PDF 不含 AI 分析</span>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+        <input type="checkbox" id="profPdfAi" ${profPdfAiPref()?"checked":""} onchange="setProfPdfAiPref(this.checked)"> PDF 含 AI 分析
+      </label>
     </div>`;
 }
 async function downloadProfilePDF(pid){
   const p = getP(pid); const src = document.getElementById("modalBox");
   if(!p || !src) return;
+  const cb = document.getElementById("profPdfAi");
+  const incAi = cb ? cb.checked : profPdfAiPref();
   const btn = document.getElementById("profPdfBtn");
   if(btn){ btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>產生中…`; }
   try{
@@ -869,7 +876,7 @@ async function downloadProfilePDF(pid){
     if(!ok) throw new Error("PDF 函式庫載入失敗，請檢查網路後重試");
     const clone = src.cloneNode(true);
     clone.querySelectorAll(".pdf-hide, .edit-only, .modal-close").forEach(e=>e.remove());
-    clone.querySelectorAll("#advOut").forEach(e=>e.remove());             // AI 個人分析暫不放進 PDF
+    if(!incAi) clone.querySelectorAll("#advOut").forEach(e=>e.remove());  // 開關關閉時不放 AI 個人分析
     clone.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));   // 避免與畫面上的元素 id 重複
     const stage = document.getElementById("pdfStage");
     stage.innerHTML = `<div class="rp-page" style="padding:0">${clone.innerHTML}
