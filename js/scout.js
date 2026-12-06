@@ -963,7 +963,11 @@ async function aiPlayerAdvice(pid){
     if(b5) d += `近5場打擊：${b5.H}-${b5.AB}，OPS ${f3(b5.OPS)}，三振 ${b5.SO}，四死 ${b5.BB}。\n`;
     if(pit) d += `生涯投球：${ipStr(pit.outs)} 局，被安打 ${pit.H}，四死 ${pit.BB}，三振 ${pit.SO}，自責 ${pit.ER}，ERA ${pit.ERA===Infinity?"INF":f2(pit.ERA)}（依 U12 六局 / U15 七局制換算），WHIP ${f2(pit.WHIP)}，K/9 ${f2(pit.K9)}，BB/9 ${f2(pit.BB9)}${isFinite(pit.GOAO)?"，滾飛比 "+f2(pit.GOAO):""}${isFinite(pit.SPCT)?"，好球率 "+fpct(pit.SPCT):""}。\n`;
     if(p5) d += `近5場投球：${ipStr(p5.outs)} 局，ERA ${p5.ERA===Infinity?"INF":f2(p5.ERA)}，${p5.SO} K，${p5.BB} 四死。\n`;
-    const prompt = `你是親切的青少棒球隊教練兼數據分析師。根據以下球員數據，用繁體中文寫一段給球員與家長看的分析（250字內）：包含 1)近況與亮點 2)可加強之處 3)一個具體練習建議。語氣正面鼓勵、以成長為導向，不要用表格或markdown符號，直接輸出文字。\n${d}`;
+    // 分時段對照：同一組指標分別列「兩個月前（基準）／近兩個月／近5場／前次分析之後」，讓 AI 判斷是否進步
+    d += advWindowsText(pid, myG, p.aiAdvice);
+    const prev = p.aiAdvice && p.aiAdvice.text
+      ? `\n【前次 AI 分析（${new Date(p.aiAdvice.created).toLocaleDateString("zh-TW")}）】\n${p.aiAdvice.text}\n` : "";
+    const prompt = `你是親切的青少棒球隊教練兼數據分析師。根據以下球員數據，用繁體中文寫一段給球員與家長看的分析（300字內）：包含 1)近況與亮點 2)與先前比較的變化：對照「兩個月前（基準）」與「近兩個月／近5場／近12打數／近8局投球」（近12打數、近8局投球不受出賽場數影響，最能反映近況）${prev?"，並逐一檢視前次分析提到的待加強項目（例如四壞球偏高、好球率）在「前次分析之後」與近期數據是否有改善，明確說出改善、持平或退步，並引用具體數字":"，指出哪些指標有明顯進步或退步，並引用具體數字"} 3)目前仍需加強之處 4)一個具體練習建議。只使用下列提供的數字，不可自行推算或編造；某時段局數或打數太少（如投球少於 3 局、打數少於 8）時，說明樣本還少、僅供參考，不要下定論。語氣正面鼓勵、以成長為導向，不要用表格或markdown符號，直接輸出文字。\n${d}${prev}`;
     const text = await callClaude(prompt, false, "advice");
     p.aiAdvice = { text: text.trim(), created: Date.now() };
     await save();
@@ -972,6 +976,40 @@ async function aiPlayerAdvice(pid){
     document.getElementById("advOut").innerHTML = `<div class="ai-out">分析失敗：${esc(e.message||"未知錯誤")}，請稍後再試。</div>`;
   }
   btn.disabled = false; btn.textContent = "🤖 AI 個人分析與建議";
+}
+// AI 個人分析的分時段數據：每段列相同指標，供比較進步/退步。沒有該球員出賽的時段不列。
+function advWindowsText(pid, myG, prevAdv){
+  const c = new Date(); c.setMonth(c.getMonth()-2);
+  const cut2m = `${c.getFullYear()}-${String(c.getMonth()+1).padStart(2,"0")}-${String(c.getDate()).padStart(2,"0")}`;
+  const era = v => v===Infinity ? "INF" : f2(v);
+  // mode："bat" 只列打擊、"pit" 只列投球、省略則兩者都列
+  const line = (label, games, mode) => {
+    if(!games.length) return "";
+    const ag = battingAgg(games)[pid], ap = pitchingAgg(games)[pid];
+    const b = mode==="pit" ? null : ag, pt = mode==="bat" ? null : ap;
+    let s = `・${label}（${games.length} 場，${games[0].date}～${games[games.length-1].date}）`;
+    if(b && b.PA) s += `打擊 ${b.H}-${b.AB}，打席 ${b.PA}，AVG ${f3(b.AVG)}，OBP ${f3(b.OBP)}，OPS ${f3(b.OPS)}，三振 ${b.SO}（三振率 ${fpct(b.SO/b.PA)}），四死 ${b.BB}，盜壘 ${b.SB}`;
+    if(pt && pt.outs) s += `${b&&b.PA?"；":""}投球 ${ipStr(pt.outs)} 局，ERA ${era(pt.ERA)}，WHIP ${f2(pt.WHIP)}，四死 ${pt.BB}（BB/9 ${f2(pt.BB9)}），三振 ${pt.SO}（K/9 ${f2(pt.K9)}）${isFinite(pt.SPCT)?`，好球率 ${fpct(pt.SPCT)}`:""}${isFinite(pt.PPI)?`，每局用球 ${f2(pt.PPI)}`:""}`;
+    return s + "。\n";
+  };
+  let t = "\n【分時段對照（比較進步用）】\n";
+  t += line("兩個月前（基準）", myG.filter(g=>g.date < cut2m));
+  t += line("近兩個月", myG.filter(g=>g.date >= cut2m));
+  t += line("近5場", myG.slice(-5));
+  // 依累積量往回取整場：近 12 打數、近 8 局投球（不拆單場，實際量會略多，數字列在該行）
+  const recentBy = (val, need) => { const out = []; let s = 0;
+    for(let i = myG.length-1; i >= 0 && s < need; i--){ const v = val(myG[i]); if(v > 0){ out.unshift(myG[i]); s += v; } }
+    return out; };
+  const mine = (g, k) => (g[k]||[]).filter(l=>l.pid===pid);
+  t += line("近12打數", recentBy(g => mine(g,"batting").reduce((a,l)=>a+(+l.AB||0),0), 12), "bat");
+  t += line("近8局投球", recentBy(g => mine(g,"pitching").reduce((a,l)=>a+(+l.outs||0),0), 24), "pit");
+  if(prevAdv && prevAdv.created){
+    const d = new Date(prevAdv.created);
+    const day = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const after = myG.filter(g=>g.date > day);
+    t += after.length ? line("前次分析之後", after) : `・前次分析（${day}）之後尚無新的出賽紀錄。\n`;
+  }
+  return t;
 }
 function aiAdviceHTML(adv){
   return `<div class="ai-out">${esc(adv.text)}</div><div class="hint ai-date" style="margin-top:4px">AI 分析日期：${new Date(adv.created).toLocaleDateString("zh-TW")}</div>`;
