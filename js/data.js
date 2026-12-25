@@ -1,5 +1,5 @@
 /* ───────── 版本(每次發布前更新此處) ───────── */
-const APP_VERSION = "v1.27.0 · 2026-12-06";
+const APP_VERSION = "v1.28.0 · 2026-12-25";
 
 /* ───────── 階級與 ERA 局制基準(單一來源，新增/調整階級改這裡) ───────── */
 const LEVELS = ["U12","U15","U18","OB","其他"];
@@ -52,6 +52,14 @@ function tourNames(){
 }
 // 榮譽榜評選範圍的中文標籤（monthly=當月／tournament=賽事／yearly=年度）
 function honorScopeLabel(type){ return type==="monthly" ? "當月" : type==="tournament" ? "賽事" : "年度"; }
+// 榮譽來源標籤：official=官方／coach=教練；AI 評選（含無 source 的舊資料）回傳空字串
+function honorSourceLabel(h){ return h.source==="official" ? "官方選出" : h.source==="coach" ? "教練選出" : ""; }
+// 賽事所屬階級：已篩選階級時用該階級；否則該賽事只有單一階級就用它，跨階級為 "all"
+function tourLevel(tour){
+  if(lvl!=="all") return lvl;
+  const s = new Set(state.games.filter(g=>(g.tour||"").trim()===tour).map(g=>g.level||"U12"));
+  return s.size===1 ? [...s][0] : "all";
+}
 // 依區間切片：all=全部；1m=近一個月（依日期）；數字=近 N 場
 function sliceWindow(g, w){
   if(w==="all") return g;
@@ -68,7 +76,7 @@ function gameResult(g){ return g.us>g.them ? "W" : g.us<g.them ? "L" : "T"; }
 function mvpCounts(pid){
   let mvp=0, svp=0;
   state.games.forEach(g => { if(g.mvp===pid) mvp++; if(g.svp===pid) svp++; });
-  const ai = state.honors.filter(h => (h.pitcher&&h.pitcher.pid===pid)||(h.fielder&&h.fielder.pid===pid));
+  const ai = state.honors.filter(h => (h.pitcher&&h.pitcher.pid===pid)||(h.fielder&&h.fielder.pid===pid)||(h.mvp&&h.mvp.pid===pid));
   return {mvp, svp, ai};
 }
 /* ───────── 特別紀錄（里程碑）─────────
@@ -739,9 +747,26 @@ async function delScout(sid){
 async function saveHonor(json){
   const h = JSON.parse(json);
   if(!guardEdit(LEVELS.includes(h.level)?h.level:null)) return;
-  const dup = state.honors.find(x=>x.type===h.type && x.period===h.period && x.level===h.level);
+  const dup = state.honors.find(x=>x.type===h.type && x.period===h.period && x.level===h.level && !x.source);
   if(dup && !await confirmBox("此期間已有評選紀錄，要再新增一筆嗎？")) return;
   state.honors.push(h); save(); renderAll(); toast("已存入榮譽榜");
+}
+// 登錄官方／教練選出的賽事 MVP（不經 AI），與 AI 評選共用榮譽榜；同賽事同階級只保留一位，重複登錄時確認後取代
+async function addOfficialHonor(){
+  const val = id => document.getElementById(id).value;
+  const period = val("ofTour"), pid = val("ofMvp"), level = tourLevel(period);
+  if(!period) return toast("請選擇賽事名稱");
+  if(!pid) return toast("請選擇賽事 MVP");
+  if(!guardEdit(LEVELS.includes(level)?level:null)) return;
+  const h = { id:uid(), type:"tournament", source:val("ofSource"), period, level,
+    mvp:{pid, name:playerName(pid)}, pitcher:null, fielder:null, summary:val("ofNote").trim(), created:Date.now() };
+  const isDup = x => !!x.source && x.type===h.type && x.period===period && x.level===level;
+  const dup = state.honors.find(isDup);
+  if(dup && !await confirmBox(`此賽事已登錄 MVP：${dup.mvp?dup.mvp.name:""}（${honorSourceLabel(dup)}），要改為 ${h.mvp.name} 嗎？`)) return;
+  state.honors = state.honors.filter(x=>!isDup(x));
+  state.honors.push(h);
+  ["ofMvp","ofNote"].forEach(id=>document.getElementById(id).value="");
+  save(); renderAll(); toast("已存入榮譽榜");
 }
 async function delHonor(id){
   const h0 = state.honors.find(h=>h.id===id); if(!h0) return;
@@ -774,7 +799,7 @@ function seasonReportText(){
     if((lastGame.comments||[]).length) s += `講評：${lastGame.comments[lastGame.comments.length-1].text}\n`;
   }
   const h = state.honors[state.honors.length-1];
-  if(h) s += `\n🏆 最新榮譽（${h.period}）投手MVP ${h.pitcher?h.pitcher.name:"從缺"}／野手MVP ${h.fielder?h.fielder.name:"從缺"}\n`;
+  if(h) s += `\n🏆 最新榮譽（${h.period}${honorSourceLabel(h)?"・"+honorSourceLabel(h):""}）${h.mvp?`賽事MVP ${h.mvp.name}`:`投手MVP ${h.pitcher?h.pitcher.name:"從缺"}／野手MVP ${h.fielder?h.fielder.name:"從缺"}`}\n`;
   return s;
 }
 function gameReportText(gid){

@@ -640,8 +640,8 @@ function openProfile(pid, tabLvl){
     c.mvp ? `<span class="hpill">⭐ 單場 MVP × ${c.mvp}</span>` : "",
     c.svp ? `<span class="hpill">🥈 單場 SVP × ${c.svp}</span>` : "",
     ...c.ai.map(h=>{
-      const role = h.pitcher&&h.pitcher.pid===pid ? "投手" : "野手";
-      return `<span class="hpill">🏆 ${esc(h.period)} ${honorScopeLabel(h.type)}${role} MVP</span>`;
+      const role = h.mvp ? "" : h.pitcher&&h.pitcher.pid===pid ? "投手" : "野手";
+      return `<span class="hpill">🏆 ${esc(h.period)} ${honorScopeLabel(h.type)}${role} MVP${honorSourceLabel(h)?`（${honorSourceLabel(h)}）`:""}</span>`;
     })
   ].filter(Boolean).join("") || `<span class="hint">尚無獲獎紀錄，繼續加油！</span>`;
 
@@ -793,6 +793,7 @@ function renderMilestones(){
 }
 function renderHonors(){
   if(document.getElementById("aiScope")?.value==="tour") fillAiTour();
+  fillOfficialForm();
   // 單場 MVP 列表
   const gm = lvlGames().filter(g=>g.mvp||g.svp||g.aiMvp||g.aiSvp).slice().reverse();
   const aiCell = a => a ? `${a.pid?nameLink(a.pid):esc(a.name)}${a.reason?`<span class="hint" title="${esc(a.reason)}"> ⓘ</span>`:""}` : "-";
@@ -804,18 +805,18 @@ function renderHonors(){
       <td class="l">${aiCell(g.aiMvp||g.aiSvp)}</td></tr>`).join("")}</tbody></table></div>`
     : `<div class="empty">尚未選出任何單場 MVP，可在比賽卡片中選取。</div>`;
   renderMilestones();
-  // AI 榮譽榜
+  // 榮譽榜（AI 評選＋官方／教練選出）；後者只有一位 mvp，不分投手／野手
   const hs =state.honors.filter(h=> lvl==="all" || h.level==="all" || h.level===lvl).slice().reverse();
   document.getElementById("honorList").innerHTML = hs.length ? hs.map(h=>`
     <div class="honor">
-      <span class="tag">${honorScopeLabel(h.type)} MVP · ${esc(h.period)}${h.level&&h.level!=="all"?` · ${esc(h.level)}`:""}</span>
+      <span class="tag">${honorScopeLabel(h.type)} MVP · ${esc(h.period)}${h.level&&h.level!=="all"?` · ${esc(h.level)}`:""}${honorSourceLabel(h)?` · 🏅 ${honorSourceLabel(h)}`:""}</span>
       <button class="del" style="float:right" onclick="delHonor('${h.id}')">✕</button>
-      <div class="who">⚾ 投手 MVP：<b>${h.pitcher?(h.pitcher.pid?nameLink(h.pitcher.pid):esc(h.pitcher.name)):"從缺"}</b></div>
+      ${h.mvp?`<div class="who">⭐ 賽事 MVP：<b>${getP(h.mvp.pid)?nameLink(h.mvp.pid):esc(h.mvp.name)}</b></div>`:`<div class="who">⚾ 投手 MVP：<b>${h.pitcher?(h.pitcher.pid?nameLink(h.pitcher.pid):esc(h.pitcher.name)):"從缺"}</b></div>
       ${h.pitcher?`<div class="why">${esc(h.pitcher.reason)}</div>`:""}
       <div class="who" style="margin-top:6px">🏏 野手 MVP：<b>${h.fielder?(h.fielder.pid?nameLink(h.fielder.pid):esc(h.fielder.name)):"從缺"}</b></div>
-      ${h.fielder?`<div class="why">${esc(h.fielder.reason)}</div>`:""}
+      ${h.fielder?`<div class="why">${esc(h.fielder.reason)}</div>`:""}`}
       ${h.summary?`<div class="why" style="margin-top:6px">📝 ${esc(h.summary)}</div>`:""}
-    </div>`).join("") : `<div class="empty">榮譽榜還是空的，用上方的 AI 評選產生第一筆吧。</div>`;
+    </div>`).join("") : `<div class="empty">榮譽榜還是空的，用上方的 AI 評選或官方／教練選出登錄第一筆吧。</div>`;
 }
 
 /* ───────── 匯入 ───────── */
@@ -927,12 +928,19 @@ document.getElementById("aiScope").onchange = function(){
   if(this.value==="tour") fillAiTour();
 };
 // 用目前的賽事名稱填入「賽事 MVP」下拉（保留原選取）
-function fillAiTour(){
-  const sel = document.getElementById("aiTour"); if(!sel) return;
+function fillAiTour(id="aiTour"){
+  const sel = document.getElementById(id); if(!sel) return;
   const names = tourNames(), cur = sel.value;
   sel.innerHTML = names.length
     ? names.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${esc(n)}</option>`).join("")
     : `<option value="">（尚無賽事名稱）</option>`;
+}
+// 官方／教練選出表單：重繪時更新選項並保留原選取；球員以該賽事階級的現役排前面
+function fillOfficialForm(){ fillAiTour("ofTour"); fillOfficialPlayers(); }
+function fillOfficialPlayers(){
+  const level = tourLevel(document.getElementById("ofTour").value);
+  const sel = document.getElementById("ofMvp");
+  sel.innerHTML = playerOptions(sel.value, level);
 }
 
 (async () => {

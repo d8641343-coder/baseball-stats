@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<link rel="stylesheet" href="css/style.css?v=1.27.0">
+<link rel="stylesheet" href="css/style.css?v=1.28.0">
 </head>
 <body>
 
@@ -194,11 +194,27 @@
     </div>
     <div id="aiResult"></div>
   </div>
+  <h2 class="edit-only">官方／教練選出 賽事 MVP</h2>
+  <div class="panel edit-only">
+    <p style="font-size:14px;margin-bottom:10px">登錄由賽事官方頒發或教練選出的賽事 MVP，每項賽事一位。</p>
+    <div class="frow">
+      <div class="fld"><label>選出單位</label>
+        <select id="ofSource">
+          <option value="official">官方</option>
+          <option value="coach">教練</option>
+        </select>
+      </div>
+      <div class="fld"><label>賽事名稱</label><select id="ofTour" style="width:150px" onchange="fillOfficialPlayers()"></select></div>
+      <div class="fld"><label>⭐ 賽事 MVP</label><select id="ofMvp"></select></div>
+      <div class="fld" style="flex:1;min-width:160px"><label>備註（選填）</label><input id="ofNote" maxlength="200" placeholder="例：大會頒發"></div>
+      <button class="btn gold" onclick="addOfficialHonor()">＋ 存入榮譽榜</button>
+    </div>
+  </div>
   <h2>單場 MVP / SVP 記錄</h2>
   <div id="gameMvpList"></div>
   <h2>特別紀錄（首安／首轟／初登板／首K）</h2>
   <div id="milestoneList"></div>
-  <h2>榮譽榜（月/年度 MVP）</h2>
+  <h2>榮譽榜（月/年度/賽事 MVP）</h2>
   <div id="honorList"></div>
 </section>
 
@@ -416,13 +432,13 @@
 <div id="pdfStage" style="position:absolute;left:-10000px;top:0;width:794px;background:#fff"></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/firebase-config.js?v=1.27.0"></script>
-<script src="js/data.js?v=1.27.0"></script>
-<script src="js/auth.js?v=1.27.0"></script>
-<script src="js/batting.js?v=1.27.0"></script>
-<script src="js/pitching.js?v=1.27.0"></script>
-<script src="js/fielding.js?v=1.27.0"></script>
-<script src="js/scout.js?v=1.27.0"></script>
-<script src="js/ui.js?v=1.27.0"></script>
+<script src="js/firebase-config.js?v=1.28.0"></script>
+<script src="js/data.js?v=1.28.0"></script>
+<script src="js/auth.js?v=1.28.0"></script>
+<script src="js/batting.js?v=1.28.0"></script>
+<script src="js/pitching.js?v=1.28.0"></script>
+<script src="js/fielding.js?v=1.28.0"></script>
+<script src="js/scout.js?v=1.28.0"></script>
+<script src="js/ui.js?v=1.28.0"></script>
 </body>
 </html>
