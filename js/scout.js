@@ -443,7 +443,7 @@ ${digest}`, false, "scout");
       document.getElementById("scOut").innerHTML = `<div class="scout-card">${scoutCardHTML(sc,false)}
         <div style="margin-top:10px"><button class="btn gold sm" onclick='saveScout(${JSON.stringify(JSON.stringify(sc))})'>存成情蒐報告</button></div>
         <div class="hint" style="margin-top:6px">${directSrc ? "✅ 資料直接來自就是棒球隊頁（非網路搜尋）。" : "提醒：網路情蒐內容請自行核對，存檔後可再手動增修指標人物。"}</div>
-        ${directNote ? `<div class="hint" style="margin-top:4px;color:#b45309">⚠️ ${esc(directNote)}</div>` : ""}</div>`;
+        ${directNote ? `<div class="hint" style="margin-top:4px;color:var(--warn-ink)">⚠️ ${esc(directNote)}</div>` : ""}</div>`;
     }
   }catch(e){
     console.error(e);
@@ -1086,7 +1086,7 @@ function scoutCardHTML(sc, saved){
       <input id="kt-${sc.id}" placeholder="留意說明" style="flex:1;min-width:150px">
       <button class="btn sm" onclick="addKeyPlayer('${sc.id}')">＋ 指標人物</button>
     </div>`:""}
-    ${sc.strategy?`<div class="comment" style="border-left-color:var(--navy)"><b>應對建議：</b>${esc(sc.strategy)}</div>`:""}
+    ${sc.strategy?`<div class="comment" style="border-left-color:var(--edge)"><b>應對建議：</b>${esc(sc.strategy)}</div>`:""}
     ${sc.sources?`<div class="hint">資料來源：${esc(sc.sources)}</div>`:""}`;
 }
 
@@ -1094,9 +1094,9 @@ function renderNetBanner(){
   const el = document.getElementById("netBanner");
   if(!el) return;
   if(netOK === true){
-    el.innerHTML = `<div class="hint" style="background:#e8f3ec;border:1px solid #b9d9c5;border-radius:8px;padding:8px 12px;margin:10px 0">✅ 外部連線正常，AI 網路情蒐與網頁分析可以使用。${(role==="admin"||role==="editor") && !aiEnabled() ? "（AI 功能尚未設定 API Key，請管理者到「權限管理 → AI 功能設定」啟用）" : ""}</div>`;
+    el.innerHTML = `<div class="hint" style="background:var(--ok-bg);border:1px solid var(--ok-line);border-radius:8px;padding:8px 12px;margin:10px 0">✅ 外部連線正常，AI 網路情蒐與網頁分析可以使用。${(role==="admin"||role==="editor") && !aiEnabled() ? "（AI 功能尚未設定 API Key，請管理者到「權限管理 → AI 功能設定」啟用）" : ""}</div>`;
   }else if(netOK === false){
-    el.innerHTML = `<div style="background:#fdf3d7;border:1px solid #ecd48a;border-radius:8px;padding:12px;margin:10px 0;font-size:14px">
+    el.innerHTML = `<div style="background:var(--gold-bg);border:1px solid var(--gold-line);border-radius:8px;padding:12px;margin:10px 0;font-size:14px">
       <b>⚠️ 目前連不上外部代理服務</b>，「指定成績網頁分析」與備援搜尋暫時無法使用；「AI 網路情蒐」不受影響（用 AI 內建網路搜尋）。<br><br>
       也可以改用半自動流程：<br>
       1️⃣ 在 Claude 對話中請 Claude 幫忙：「幫我情蒐○○隊／○○選手」<br>

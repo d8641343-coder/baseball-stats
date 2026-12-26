@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
 <title>親子勇士 WARRIORS 攻守數據中心</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<link rel="stylesheet" href="css/style.css?v=1.28.0">
+<link rel="stylesheet" href="css/style.css?v=1.29.0">
 </head>
 <body>
 
@@ -286,7 +287,7 @@
   <div class="panel">
     <p style="font-size:14px;margin-bottom:10px">產生一份正式的球探報告：對手情蒐 ＋ 我方球隊與球員近況分析，可下載 PDF 給教練團或列印帶到場邊。依目前選取的階級統計。</p>
     <div class="frow">
-      <div class="fld" style="flex:1 1 100%"><label>對手情蒐報告（可複選）</label><div id="rpScout" style="width:100%;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:#fff"></div></div>
+      <div class="fld" style="flex:1 1 100%"><label>對手情蒐報告（可複選）</label><div id="rpScout" style="width:100%;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--field)"></div></div>
       <div class="fld"><label>我方近況範圍</label>
         <select id="rpWin"><option value="5">近 5 場</option><option value="3">近 3 場</option><option value="1m">近一個月</option><option value="all">全部賽事</option></select></div>
     </div>
@@ -321,7 +322,7 @@
         <select id="impLvl"><option>U12</option><option>U15</option><option>U18</option><option>OB</option><option>其他</option></select>
       </div>
     </div>
-    <div class="hint" id="impFormat" style="margin:10px 0;font-family:var(--mono);background:#f2efe6;padding:8px 10px;border-radius:6px"></div>
+    <div class="hint" id="impFormat" style="margin:10px 0;font-family:var(--mono);background:var(--code-bg);padding:8px 10px;border-radius:6px"></div>
     <div class="frow" style="margin-bottom:10px">
       <button class="btn ghost" onclick="exportImpTemplate()">⬇️ 匯出範本CSV（自動帶入現有球員）</button>
       <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📄 選擇CSV檔匯入<input type="file" accept=".csv,text/csv" style="display:none" onchange="loadImpCSV(this)"></label>
@@ -345,7 +346,7 @@
       <button class="btn" onclick="copySeasonReport()">複製球隊戰報</button>
       <button class="btn ghost" onclick="previewSeasonReport()">預覽內容</button>
     </div>
-    <pre id="reportPreview" style="display:none;white-space:pre-wrap;background:#faf8f1;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;font-size:13px"></pre>
+    <pre id="reportPreview" style="display:none;white-space:pre-wrap;background:var(--head-2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;font-size:13px"></pre>
   </div>
   <h2>資料備份 / 轉移</h2>
   <div class="panel">
@@ -432,13 +433,13 @@
 <div id="pdfStage" style="position:absolute;left:-10000px;top:0;width:794px;background:#fff"></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/firebase-config.js?v=1.28.0"></script>
-<script src="js/data.js?v=1.28.0"></script>
-<script src="js/auth.js?v=1.28.0"></script>
-<script src="js/batting.js?v=1.28.0"></script>
-<script src="js/pitching.js?v=1.28.0"></script>
-<script src="js/fielding.js?v=1.28.0"></script>
-<script src="js/scout.js?v=1.28.0"></script>
-<script src="js/ui.js?v=1.28.0"></script>
+<script src="js/firebase-config.js?v=1.29.0"></script>
+<script src="js/data.js?v=1.29.0"></script>
+<script src="js/auth.js?v=1.29.0"></script>
+<script src="js/batting.js?v=1.29.0"></script>
+<script src="js/pitching.js?v=1.29.0"></script>
+<script src="js/fielding.js?v=1.29.0"></script>
+<script src="js/scout.js?v=1.29.0"></script>
+<script src="js/ui.js?v=1.29.0"></script>
 </body>
 </html>

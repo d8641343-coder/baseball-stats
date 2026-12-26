@@ -44,12 +44,12 @@ function nameLink(pid){
 function lvlBadge(v){ const c = LEVELS.includes(v) ? v : "其他"; return `<span class="lvl-badge lvl-${c}">${esc(v||"U12")}</span>`; }
 function squadBadge(v){ if(!["藍","白","紅"].includes(v)) return ""; return `<span class="squad-badge sq-${v}">${v}隊</span>`; }
 // 先發投手標記（inline style 讓 html2canvas 產 PDF 時也能正確著色）
-function startBadge(st){ return st ? `<span style="background:#fde8e8;color:#c81e1e;border-radius:4px;padding:0 5px;font-size:11px;margin-left:4px;white-space:nowrap">先發</span>` : ""; }
+function startBadge(st){ return st ? `<span style="background:var(--start-bg);color:var(--start-ink);border-radius:4px;padding:0 5px;font-size:11px;margin-left:4px;white-space:nowrap">先發</span>` : ""; }
 function handBadge(p){
   if(!p || (!p.throws && !p.bats)) return "";
   const t = p.throws ? p.throws+"投" : "";
   const b = p.bats ? (p.bats==="兩"?"左右開弓":p.bats+"打") : "";
-  return `<span class="pos-badge" style="background:#fdf3d7;color:#8a6410">${t}${t&&b?" ":""}${b}</span>`;
+  return `<span class="pos-badge" style="background:var(--gold-bg);color:var(--gold-ink)">${t}${t&&b?" ":""}${b}</span>`;
 }
 function renderHeader(){
   const g = lvlGames();
@@ -66,7 +66,18 @@ function renderHeader(){
 
 /* ───────── 總覽 ───────── */
 // 球隊近況：依篩選後「實際場數」切換 0=空狀態／1–3=比賽卡片／4–10=標數字分差圖+累計趨勢／11+=月份軸分差圖+累計趨勢
-const OV_C = { W:"#1c2e5c", L:"#c34a36", T:"#7b8290", grid:"#eeece5", tick:"#7b8290", base:"#4a5266", sep:"#d9d5c8", dot:"rgba(123,130,144,.38)" };
+// 圖表是 canvas，吃不到 CSS 變數，深淺色各備一組；text/rule＝Chart.js 預設文字與格線色
+const OV_LIGHT = { W:"#1c2e5c", L:"#c34a36", T:"#7b8290", grid:"#eeece5", tick:"#7b8290", base:"#4a5266", sep:"#d9d5c8", dot:"rgba(123,130,144,.38)", text:"#666", rule:"rgba(0,0,0,.1)" };
+const OV_DARK = { W:"#7fa2e8", L:"#e8705a", T:"#9aa4b8", grid:"#2b3550", tick:"#9aa4b8", base:"#7583a3", sep:"#3a4664", dot:"rgba(154,164,184,.5)", text:"#9aa4b8", rule:"#2b3550" };
+const darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+let OV_C = OV_LIGHT;
+function applyChartTheme(){
+  OV_C = darkMq.matches ? OV_DARK : OV_LIGHT;
+  if(typeof Chart !== "undefined"){ Chart.defaults.color = OV_C.text; Chart.defaults.borderColor = OV_C.rule; }
+}
+applyChartTheme();
+// 瀏覽器切換深淺色時重畫圖表（其餘畫面由 CSS 變數自動換色）；還沒畫過圖表（未登入）就不用重畫
+darkMq.addEventListener("change", () => { applyChartTheme(); if(Object.keys(charts).length){ renderOverview(); renderBatting(); } });
 const OV_FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
 const RES_TXT = { W:"勝", L:"敗", T:"和" };
 const WIN_TXT = { all:"全部賽事", "1m":"近一個月", "5":"近 5 場", "3":"近 3 場" };
@@ -78,6 +89,10 @@ function renderOvTrend(games){
 }
 // 近況區塊共用（總覽畫面 + 球探報告 PDF）：asImg=true 時把圖表先畫成 PNG 內嵌，供 html2canvas 轉 PDF
 function ovTrendBlock(games, winKey, asImg){
+  if(asImg && OV_C !== OV_LIGHT){   // PDF 固定用淺色圖表，畫完還原
+    const keep = OV_C; OV_C = OV_LIGHT;
+    try{ return ovTrendBlock(games, winKey, asImg); } finally { OV_C = keep; }
+  }
   const n = games.length;
   if(!n) return { html:`<div class="empty ov-empty"><b>此區間沒有比賽</b><div class="hint">${esc(scopeLabel())}・${WIN_TXT[winKey]||""}${winKey==="all"&&!asImg?"　先到「比賽記錄」建立，或用「匯入資料」一次帶入。":""}</div></div>` };
   if(n <= 3) return { html:`<div class="ov-games">${games.map(ovGameCardHTML).join("")}</div>` };
@@ -505,7 +520,7 @@ function renderGames(){
           <button class="btn sm" onclick="addPitLine('${g.id}')">＋ 登錄</button>
           <button class="btn ghost sm" onclick="toggleErPanel('${g.id}')">🤖 AI 判斷自責分</button>
         </div>
-        <div class="edit-only" id="erPanel-${g.id}" style="display:none;background:#f4f6fb;border:1px solid #ccd6ea;border-radius:8px;padding:10px 12px;margin-top:6px">
+        <div class="edit-only" id="erPanel-${g.id}" style="display:none;background:var(--info-bg);border:1px solid var(--info-line);border-radius:8px;padding:10px 12px;margin-top:6px">
           <div class="hint">描述該投手任內的失分過程（有無失誤、捕逸、非責任跑者等），AI 依棒球規則判定自責分並自動填入上方欄位。已自動帶入本場講評，可自行增刪修改。</div>
           <textarea id="erDesc-${g.id}" placeholder="例：三局下游擊失誤上壘，之後被二壘安打掉 1 分" style="width:100%;min-height:64px;margin:6px 0;font-size:13px">${esc(cmtText)}</textarea>
           <button class="btn gold sm" id="erBtn-${g.id}" onclick="aiJudgeER('${g.id}')">⚖️ AI 判定自責分</button>
@@ -569,7 +584,7 @@ function renderBatting(){
     type:"bar",
     data:{ labels: rows.map(r=>r.p.name),
       datasets:[
-        {label:"上壘率",data:rows.map(r=>+ (r.m.OBP||0).toFixed(3)),backgroundColor:"#1c2e5c"},
+        {label:"上壘率",data:rows.map(r=>+ (r.m.OBP||0).toFixed(3)),backgroundColor:OV_C.W},
         {label:"長打率",data:rows.map(r=>+ (r.m.SLG||0).toFixed(3)),backgroundColor:"#f0b429"}]},
     options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
       plugins:{title:{display:true,text:"球員 OBP / SLG（疊加即為 OPS）"}},

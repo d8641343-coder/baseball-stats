@@ -79,7 +79,7 @@ function copyLoginUrl(){
 }
 function showLogin(){
   const warn = isInAppBrowser() ? `
-    <div style="text-align:left;font-size:14px;background:#fdecea;border:1px solid #f5c2c0;border-radius:8px;padding:12px;margin:0 0 12px">
+    <div style="text-align:left;font-size:14px;background:var(--err-bg);border:1px solid var(--err-line);border-radius:8px;padding:12px;margin:0 0 12px">
       <b>⚠️ 目前是 App 內建瀏覽器</b><br><br>
       Google 基於安全政策，禁止在 <b>LINE／Facebook／IG</b> 等 App 的內建瀏覽器登入（會出現錯誤 <b>403: disallowed_useragent</b>）。<br><br>
       請改用系統瀏覽器開啟本頁：<br>
@@ -96,7 +96,7 @@ function showLogin(){
 function showPending(user, mem){
   const intro = (mem && mem.intro) || "";
   authBody(`
-    <div style="text-align:left;font-size:14px;background:#fdf3d7;border:1px solid #ecd48a;border-radius:8px;padding:12px;margin:10px 0">
+    <div style="text-align:left;font-size:14px;background:var(--gold-bg);border:1px solid var(--gold-line);border-radius:8px;padding:12px;margin:10px 0">
       你已用 <b>${esc(user.email||"")}</b> 登入。<br><br>
       帳號 <b>尚待管理者核准</b>，核准後重新整理即可檢視。請通知管理者到「權限管理」核准你。
     </div>
@@ -116,7 +116,7 @@ async function savePendingIntro(){
   }catch(e){ toast("送出失敗："+(e.code||e.message||"")); }
 }
 function showFatal(msg){
-  authBody(`<div style="text-align:left;font-size:14px;background:#fdecea;border:1px solid #f5c2c0;border-radius:8px;padding:12px;margin:10px 0">
+  authBody(`<div style="text-align:left;font-size:14px;background:var(--err-bg);border:1px solid var(--err-line);border-radius:8px;padding:12px;margin:10px 0">
       <b>⚠️ 無法載入</b><br><br>${esc(msg)}</div>
     <button class="btn ghost" onclick="location.reload()">重新整理</button>`);
 }
@@ -188,7 +188,7 @@ function renderPerm(){
       const actions = isOwner ? `<span class="hint">擁有者</span>` :
         `${m.approved ? "" : `<button class="btn gold sm" onclick="approveMember('${m.uid}')">核准</button> `}
          <button class="btn warn sm" onclick="removeMember('${m.uid}')">移除</button>`;
-      const who = `${m.name?`<b>${esc(m.name)}</b><br>`:""}<span class="hint">${esc(m.email||m.uid)}</span>${m.intro?`<br><span class="hint" style="color:#8a6410">「${esc(m.intro)}」</span>`:""}`;
+      const who = `${m.name?`<b>${esc(m.name)}</b><br>`:""}<span class="hint">${esc(m.email||m.uid)}</span>${m.intro?`<br><span class="hint" style="color:var(--gold-ink)">「${esc(m.intro)}」</span>`:""}`;
       return `<tr><td class="l">${who}</td><td>${roleSel}</td><td>${lvlSel}</td><td>${status}</td><td>${actions}</td></tr>`;
     }).join("") + `</tbody></table></div>`;
 }
